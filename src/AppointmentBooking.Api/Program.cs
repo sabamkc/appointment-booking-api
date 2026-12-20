@@ -47,7 +47,7 @@ app.MapGet("/services/{id}/slots", async (Guid id, DateTime date, SalonDbContext
     var dayStart = date.Date;
     var dayEnd = dayStart.AddDays(1);
     var bookings = await db.Bookings
-        .Where(b => b.ServiceId == id && !b.IsCancelled && b.Start >= dayStart && b.Start < dayEnd)
+        .Where(b => !b.IsCancelled && b.Start >= dayStart && b.Start < dayEnd)
         .ToListAsync();
 
     var freeSlots = schedule.SlotsFor(date, service.Duration)
@@ -78,7 +78,7 @@ app.MapPost("/bookings", async (BookingRequest request, SalonDbContext db, Weekl
 
     var end = booking.End;
     var isTaken = await db.Bookings.AnyAsync(b =>
-        b.ServiceId == service.Id && !b.IsCancelled && b.Start < end && request.Start < b.End);
+        !b.IsCancelled && b.Start < end && request.Start < b.End);
     if (isTaken)
     {
         return Results.Problem(title: "Slot already taken", detail: "Another booking overlaps this time.", statusCode: 409);
