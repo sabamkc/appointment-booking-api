@@ -1,4 +1,5 @@
 using AppointmentBooking.Api;
+using AppointmentBooking.Application;
 using AppointmentBooking.Domain;
 using AppointmentBooking.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -16,6 +17,11 @@ builder.Services.AddSingleton(ScheduleFactory.From(salonHours));
 // 2b. The salon's time zone. "Now" is worked out in this zone.
 var salonZone = TimeZoneInfo.FindSystemTimeZoneById(builder.Configuration["SalonTimeZone"] ?? "Europe/London");
 builder.Services.AddSingleton(salonZone);
+
+// 2c. The booking use case, and the repository it uses (the EF version, which talks to SQL Server).
+//     Scoped, like the database context, so each request gets its own.
+builder.Services.AddScoped<IBookingRepository, EfBookingRepository>();
+builder.Services.AddScoped<BookSlot>();
 
 var app = builder.Build();
 
@@ -62,37 +68,30 @@ app.MapGet("/services/{id}/slots", async (Guid id, DateTime date, SalonDbContext
     return Results.Ok(freeSlots);
 });
 
-// 6. POST /bookings books a slot. Returns 400 if a rule is broken, and 409 if the time is taken.
-app.MapPost("/bookings", async (BookingRequest request, SalonDbContext db, WeeklySchedule schedule, TimeZoneInfo zone) =>
+// 6. POST /bookings books a slot. BookSlot checks the rules and the clashes.
+//    Returns 400 if a rule is broken, and 409 if the time is taken.
+app.MapPost("/bookings", async (BookingRequest request, SalonDbContext db, BookSlot bookSlot, WeeklySchedule schedule, TimeZoneInfo zone) =>
 {
+    // The API still finds the service itself. BookSlot receives the service object.
     var service = await db.Services.FindAsync(request.ServiceId);
     if (service is null)
     {
         return Results.Problem(title: "Service not found", statusCode: 404);
     }
 
-    Booking booking;
     try
     {
-        booking = new Booking(request.Start, service, schedule, SalonClock.Now(zone));
+        var booking = await bookSlot.ExecuteAsync(service, request.Start, schedule, SalonClock.Now(zone));
+        return Results.Created($"/bookings/{booking.Id}", booking);
     }
     catch (ArgumentException ex)
     {
         return Results.Problem(title: "Booking not allowed", detail: ex.Message, statusCode: 400);
     }
-
-    var end = booking.End;
-    var isTaken = await db.Bookings.AnyAsync(b =>
-        !b.IsCancelled && b.Start < end && request.Start < b.End);
-    if (isTaken)
+    catch (SlotTakenException ex)
     {
-        return Results.Problem(title: "Slot already taken", detail: "Another booking overlaps this time.", statusCode: 409);
+        return Results.Problem(title: "Slot already taken", detail: ex.Message, statusCode: 409);
     }
-
-    db.Bookings.Add(booking);
-    await db.SaveChangesAsync();
-
-    return Results.Created($"/bookings/{booking.Id}", booking);
 });
 
 // 7. POST /bookings/{id}/cancel cancels a booking, if it is not too late.
