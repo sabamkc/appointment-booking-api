@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\AppointmentBooking.Domain\AppointmentBooking.Domain.csproj" />
+    <ProjectReference Include="..\AppointmentBooking.Infrastructure\AppointmentBooking.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

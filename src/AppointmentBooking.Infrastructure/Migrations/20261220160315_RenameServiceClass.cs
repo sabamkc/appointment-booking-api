@@ -2,7 +2,7 @@
 
 #nullable disable
 
-namespace AppointmentBooking.Api.Migrations
+namespace AppointmentBooking.Infrastructure.Migrations
 {
     /// <inheritdoc />
     public partial class RenameServiceClass : Migration

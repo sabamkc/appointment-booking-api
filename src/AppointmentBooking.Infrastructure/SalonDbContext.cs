@@ -1,7 +1,7 @@
 using AppointmentBooking.Domain;
 using Microsoft.EntityFrameworkCore;
 
-namespace AppointmentBooking.Api;
+namespace AppointmentBooking.Infrastructure;
 
 public class SalonDbContext : DbContext
 {

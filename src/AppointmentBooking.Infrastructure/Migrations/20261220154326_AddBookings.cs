@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace AppointmentBooking.Api.Migrations
+namespace AppointmentBooking.Infrastructure.Migrations
 {
     /// <inheritdoc />
     public partial class AddBookings : Migration

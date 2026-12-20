@@ -1,5 +1,6 @@
 using AppointmentBooking.Api;
 using AppointmentBooking.Domain;
+using AppointmentBooking.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
