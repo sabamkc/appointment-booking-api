@@ -21,4 +21,13 @@ public class ServiceTests
 
         Assert.Equal(TimeSpan.FromMinutes(60), service.Duration);
     }
+
+    [Fact]
+    public void Two_services_with_the_same_details_get_different_ids()
+    {
+        var first = new Service("Haircut", TimeSpan.FromMinutes(60));
+        var second = new Service("Haircut", TimeSpan.FromMinutes(60));
+
+        Assert.NotEqual(first.Id, second.Id);
+    }
 }

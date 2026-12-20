@@ -1,0 +1,6 @@
+@AppointmentBooking.Api_HostAddress = http://localhost:5283
+
+GET {{AppointmentBooking.Api_HostAddress}}/services
+Accept: application/json
+
+###

@@ -9,11 +9,14 @@ public class Service
             throw new ArgumentException("A service must take some time.");
         }
 
+        Id = Guid.NewGuid();
         Name = name;
         Duration = duration;
     }
 
-    public string Name { get; }
+    public Guid Id { get; private set; }
 
-    public TimeSpan Duration { get; }
+    public string Name { get; private set; }
+
+    public TimeSpan Duration { get; private set; }
 }
