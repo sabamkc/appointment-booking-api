@@ -63,7 +63,7 @@ public class BookingTests
     public void Long_service_running_past_closing_is_refused()
     {
         var schedule = SalonSchedule();
-        var service = new Service("Colour", TimeSpan.FromMinutes(90));
+        var service = new SalonService("Colour", TimeSpan.FromMinutes(90));
         var start = new DateTime(2026, 12, 21, 16, 0, 0);
 
         Assert.Throws<ArgumentException>(() => { new Booking(start, service, schedule, NowForTests); });
@@ -221,9 +221,9 @@ public class BookingTests
         return schedule;
     }
 
-    private static Service OneHourService()
+    private static SalonService OneHourService()
     {
-        return new Service("Haircut", TimeSpan.FromMinutes(60));
+        return new SalonService("Haircut", TimeSpan.FromMinutes(60));
     }
 
     private static Booking MondayBooking()

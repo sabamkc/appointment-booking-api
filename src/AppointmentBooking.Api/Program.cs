@@ -22,8 +22,8 @@ if (app.Environment.IsDevelopment())
 
     if (!db.Services.Any())
     {
-        db.Services.Add(new Service("Haircut", TimeSpan.FromMinutes(60)));
-        db.Services.Add(new Service("Colour", TimeSpan.FromMinutes(90)));
+        db.Services.Add(new SalonService("Haircut", TimeSpan.FromMinutes(60)));
+        db.Services.Add(new SalonService("Colour", TimeSpan.FromMinutes(90)));
         db.SaveChanges();
     }
 }

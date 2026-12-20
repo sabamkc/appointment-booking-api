@@ -7,7 +7,7 @@ public class Booking
     {
     }
 
-    public Booking(DateTime start, Service service, WeeklySchedule schedule, DateTime now)
+    public Booking(DateTime start, SalonService service, WeeklySchedule schedule, DateTime now)
     {
         if (start <= now)
         {

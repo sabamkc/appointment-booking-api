@@ -1,8 +1,8 @@
 namespace AppointmentBooking.Domain;
 
-public class Service
+public class SalonService
 {
-    public Service(string name, TimeSpan duration)
+    public SalonService(string name, TimeSpan duration)
     {
         if (duration <= TimeSpan.Zero)
         {

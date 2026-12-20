@@ -47,7 +47,7 @@ namespace AppointmentBooking.Api.Migrations
                     b.ToTable("Bookings");
                 });
 
-            modelBuilder.Entity("AppointmentBooking.Domain.Service", b =>
+            modelBuilder.Entity("AppointmentBooking.Domain.SalonService", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -67,7 +67,7 @@ namespace AppointmentBooking.Api.Migrations
 
             modelBuilder.Entity("AppointmentBooking.Domain.Booking", b =>
                 {
-                    b.HasOne("AppointmentBooking.Domain.Service", null)
+                    b.HasOne("AppointmentBooking.Domain.SalonService", null)
                         .WithMany()
                         .HasForeignKey("ServiceId")
                         .OnDelete(DeleteBehavior.Cascade)

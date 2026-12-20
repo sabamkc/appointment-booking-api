@@ -10,7 +10,7 @@ public class SalonDbContext : DbContext
     {
     }
 
-    public DbSet<Service> Services => Set<Service>();
+    public DbSet<SalonService> Services => Set<SalonService>();
 
     public DbSet<Booking> Bookings => Set<Booking>();
 
@@ -18,7 +18,7 @@ public class SalonDbContext : DbContext
     {
         // A booking must point to a service that exists.
         modelBuilder.Entity<Booking>()
-            .HasOne<Service>()
+            .HasOne<SalonService>()
             .WithMany()
             .HasForeignKey(b => b.ServiceId);
     }
