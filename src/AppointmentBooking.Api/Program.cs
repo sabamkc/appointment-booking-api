@@ -12,6 +12,10 @@ builder.Services.AddDbContext<SalonDbContext>(options =>
 var salonHours = builder.Configuration.GetSection("SalonHours").Get<SalonHoursOptions>() ?? new SalonHoursOptions();
 builder.Services.AddSingleton(ScheduleFactory.From(salonHours));
 
+// 2b. The salon's time zone. "Now" is worked out in this zone.
+var salonZone = TimeZoneInfo.FindSystemTimeZoneById(builder.Configuration["SalonTimeZone"] ?? "Europe/London");
+builder.Services.AddSingleton(salonZone);
+
 var app = builder.Build();
 
 // 3. In development only: add two example services if there are none yet.
@@ -58,7 +62,7 @@ app.MapGet("/services/{id}/slots", async (Guid id, DateTime date, SalonDbContext
 });
 
 // 6. POST /bookings books a slot. Returns 400 if a rule is broken, and 409 if the time is taken.
-app.MapPost("/bookings", async (BookingRequest request, SalonDbContext db, WeeklySchedule schedule) =>
+app.MapPost("/bookings", async (BookingRequest request, SalonDbContext db, WeeklySchedule schedule, TimeZoneInfo zone) =>
 {
     var service = await db.Services.FindAsync(request.ServiceId);
     if (service is null)
@@ -69,7 +73,7 @@ app.MapPost("/bookings", async (BookingRequest request, SalonDbContext db, Weekl
     Booking booking;
     try
     {
-        booking = new Booking(request.Start, service, schedule, DateTime.Now);
+        booking = new Booking(request.Start, service, schedule, SalonClock.Now(zone));
     }
     catch (ArgumentException ex)
     {
@@ -91,7 +95,7 @@ app.MapPost("/bookings", async (BookingRequest request, SalonDbContext db, Weekl
 });
 
 // 7. POST /bookings/{id}/cancel cancels a booking, if it is not too late.
-app.MapPost("/bookings/{id}/cancel", async (Guid id, SalonDbContext db) =>
+app.MapPost("/bookings/{id}/cancel", async (Guid id, SalonDbContext db, TimeZoneInfo zone) =>
 {
     var booking = await db.Bookings.FindAsync(id);
     if (booking is null)
@@ -101,7 +105,7 @@ app.MapPost("/bookings/{id}/cancel", async (Guid id, SalonDbContext db) =>
 
     try
     {
-        booking.Cancel(DateTime.Now);
+        booking.Cancel(SalonClock.Now(zone));
     }
     catch (ArgumentException ex)
     {
