@@ -2,6 +2,11 @@ namespace AppointmentBooking.Domain;
 
 public class Booking
 {
+    // Used only when the database loads a booking.
+    private Booking()
+    {
+    }
+
     public Booking(DateTime start, Service service, WeeklySchedule schedule, DateTime now)
     {
         if (start <= now)
@@ -22,18 +27,48 @@ public class Booking
             throw new ArgumentException("A booking must fit inside opening hours.");
         }
 
+        Id = Guid.NewGuid();
+        ServiceId = service.Id;
         Start = start;
         End = end;
+        IsCancelled = false;
     }
 
-    public DateTime Start { get; }
+    public Guid Id { get; private set; }
 
-    public DateTime End { get; }
+    public Guid ServiceId { get; private set; }
+
+    public DateTime Start { get; private set; }
+
+    public DateTime End { get; private set; }
+
+    public bool IsCancelled { get; private set; }
 
     public bool CanBeCancelled(DateTime cancellationTime)
     {
         var cutOffTime = TimeSpan.FromHours(2);
         var timeLeft = Start - cancellationTime;
         return timeLeft >= cutOffTime;
+    }
+
+    public void Cancel(DateTime cancellationTime)
+    {
+        if (IsCancelled)
+        {
+            throw new ArgumentException("This booking is already cancelled.");
+        }
+
+        if (!CanBeCancelled(cancellationTime))
+        {
+            throw new ArgumentException("It is too late to cancel. Cancellation closes 2 hours before the start.");
+        }
+
+        IsCancelled = true;
+    }
+
+    // True if this booking and the given time range share any time.
+    public bool Overlaps(DateTime start, DateTime end)
+    {
+        return start < End && Start < end;
     }
 }

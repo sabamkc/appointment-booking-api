@@ -162,6 +162,45 @@ public class BookingTests
         Assert.False(booking.CanBeCancelled(cancel));
     }
 
+    [Fact]
+    public void Cancel_before_cutoff_marks_the_booking_as_cancelled()
+    {
+        var booking = MondayBooking();
+
+        booking.Cancel(new DateTime(2026, 12, 21, 13, 0, 0));
+
+        Assert.True(booking.IsCancelled);
+    }
+
+    [Fact]
+    public void Cancel_too_late_is_refused_and_the_booking_stays_active()
+    {
+        var booking = MondayBooking();
+        var cancel = new DateTime(2026, 12, 21, 15, 0, 0);
+
+        Assert.Throws<ArgumentException>(() => { booking.Cancel(cancel); });
+        Assert.False(booking.IsCancelled);
+    }
+
+    [Fact]
+    public void Cancelling_twice_is_refused()
+    {
+        var booking = MondayBooking();
+        booking.Cancel(new DateTime(2026, 12, 21, 13, 0, 0));
+
+        Assert.Throws<ArgumentException>(() => { booking.Cancel(new DateTime(2026, 12, 21, 13, 0, 0)); });
+    }
+
+    [Fact]
+    public void Booking_overlaps_a_time_that_shares_part_of_its_hours()
+    {
+        var booking = MondayBooking();
+
+        Assert.True(booking.Overlaps(new DateTime(2026, 12, 21, 16, 30, 0), new DateTime(2026, 12, 21, 17, 30, 0)));
+        Assert.False(booking.Overlaps(new DateTime(2026, 12, 21, 15, 0, 0), new DateTime(2026, 12, 21, 16, 0, 0)));
+        Assert.False(booking.Overlaps(new DateTime(2026, 12, 21, 17, 0, 0), new DateTime(2026, 12, 21, 18, 0, 0)));
+    }
+
     private static WeeklySchedule SalonSchedule()
     {
         var schedule = new WeeklySchedule();

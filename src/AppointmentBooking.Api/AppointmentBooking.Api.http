@@ -1,6 +1,28 @@
 @AppointmentBooking.Api_HostAddress = http://localhost:5283
+@serviceId = paste-a-service-id-here
+@bookingId = paste-a-booking-id-here
 
 GET {{AppointmentBooking.Api_HostAddress}}/services
+Accept: application/json
+
+###
+
+GET {{AppointmentBooking.Api_HostAddress}}/services/{{serviceId}}/slots?date=2026-12-21
+Accept: application/json
+
+###
+
+POST {{AppointmentBooking.Api_HostAddress}}/bookings
+Content-Type: application/json
+
+{
+  "serviceId": "{{serviceId}}",
+  "start": "2026-12-21T10:00:00"
+}
+
+###
+
+POST {{AppointmentBooking.Api_HostAddress}}/bookings/{{bookingId}}/cancel
 Accept: application/json
 
 ###
