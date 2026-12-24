@@ -7,7 +7,7 @@ public class Booking
     {
     }
 
-    public Booking(DateTime start, SalonService service, WeeklySchedule schedule, DateTime now)
+    public Booking(DateTime start, SalonService service, WeeklySchedule schedule, DateTime now, string? idempotencyKey = null)
     {
         if (start <= now)
         {
@@ -32,6 +32,7 @@ public class Booking
         Start = start;
         End = end;
         IsCancelled = false;
+        IdempotencyKey = idempotencyKey;
     }
 
     public Guid Id { get; private set; }
@@ -43,6 +44,9 @@ public class Booking
     public DateTime End { get; private set; }
 
     public bool IsCancelled { get; private set; }
+
+    // The key the client sent with the request, if any. A repeated request with the same key gets the same booking.
+    public string? IdempotencyKey { get; private set; }
 
     public bool CanBeCancelled(DateTime cancellationTime)
     {

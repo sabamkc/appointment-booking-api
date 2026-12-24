@@ -5,6 +5,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AppointmentBooking.Infrastructure.Tests;
 
+// Tests in the same collection run one after another, because they reset the same test database.
+[Collection("Test database")]
 public class EfBookingRepositoryTests
 {
     private static readonly DateTime NowForTests = new DateTime(2026, 12, 20, 9, 0, 0);

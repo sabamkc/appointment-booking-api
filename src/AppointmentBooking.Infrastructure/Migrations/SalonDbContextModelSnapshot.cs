@@ -31,6 +31,10 @@ namespace AppointmentBooking.Infrastructure.Migrations
                     b.Property<DateTime>("End")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
                     b.Property<bool>("IsCancelled")
                         .HasColumnType("bit");
 
@@ -45,6 +49,10 @@ namespace AppointmentBooking.Infrastructure.Migrations
                     b.HasIndex("End");
 
                     SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("End"), new[] { "Start", "IsCancelled", "ServiceId" });
+
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique()
+                        .HasFilter("[IdempotencyKey] IS NOT NULL");
 
                     b.HasIndex("ServiceId");
 

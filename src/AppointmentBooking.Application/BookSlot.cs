@@ -13,24 +13,71 @@ public class BookSlot
         _repository = repository;
     }
 
-    public async Task<Booking> ExecuteAsync(SalonService service, DateTime start, WeeklySchedule schedule, DateTime now)
+    public async Task<BookingResult> ExecuteAsync(
+        SalonService service,
+        DateTime start,
+        WeeklySchedule schedule,
+        DateTime now,
+        string? idempotencyKey = null)
     {
-        // 1. Build the booking. The Booking class checks the rules and throws
-        //    ArgumentException if one is broken. Nothing is saved yet.
-        var booking = new Booking(start, service, schedule, now);
-
-        // 2. Ask the repository for active bookings that overlap the new one.
-        //    If there are any, the time is taken.
-        var overlapping = await _repository.FindOverlappingAsync(booking.Start, booking.End);
-        if (overlapping.Count > 0)
+        // 0. A key that already made a booking gives back that booking. Nothing new is booked.
+        if (idempotencyKey is not null)
         {
-            throw new SlotTakenException("Another booking overlaps this time.");
+            var existing = await _repository.FindByIdempotencyKeyAsync(idempotencyKey);
+            if (existing is not null)
+            {
+                return ReplayOrReject(existing, service, start);
+            }
         }
 
-        // 3. Save and return the booking.
-        //    Not safe if two requests run at the same time: both can pass step 2.
-        //    This is fixed in Stage 4.
-        await _repository.SaveBookingAsync(booking);
-        return booking;
+        // 1. Build the booking. The Booking class checks the rules and throws
+        //    ArgumentException if one is broken. Nothing is saved yet.
+        var booking = new Booking(start, service, schedule, now, idempotencyKey);
+
+        try
+        {
+            // 2. Ask the repository for active bookings that overlap the new one.
+            //    If there are any, the time is taken.
+            var overlapping = await _repository.FindOverlappingAsync(booking.Start, booking.End);
+            if (overlapping.Count > 0)
+            {
+                throw new SlotTakenException("Another booking overlaps this time.");
+            }
+
+            // 3. Save. The repository refuses the save if another booking changed the chair
+            //    after step 2 read it. That is the fix from Stage 4.
+            await _repository.SaveBookingAsync(booking);
+            return new BookingResult(booking, IsReplay: false);
+        }
+        catch (SlotTakenException)
+        {
+            // A request with the same key may have saved just before this one.
+            // If so, that booking is the answer, not a 409.
+            if (idempotencyKey is null)
+            {
+                throw;
+            }
+
+            var raced = await _repository.FindByIdempotencyKeyAsync(idempotencyKey);
+            if (raced is null)
+            {
+                throw;
+            }
+
+            return ReplayOrReject(raced, service, start);
+        }
+    }
+
+    // The same key for the same service and time is a replay. The same key for another
+    // service or time means the client reused a key, so it is refused.
+    private static BookingResult ReplayOrReject(Booking existing, SalonService service, DateTime start)
+    {
+        if (existing.ServiceId != service.Id || existing.Start != start)
+        {
+            throw new IdempotencyKeyReusedException(
+                "This Idempotency-Key was already used for a different booking.");
+        }
+
+        return new BookingResult(existing, IsReplay: true);
     }
 }

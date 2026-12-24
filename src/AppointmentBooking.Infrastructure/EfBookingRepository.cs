@@ -38,6 +38,12 @@ public class EfBookingRepository : IBookingRepository
             // Another booking changed the chair after this request read it, so this booking is refused.
             throw new SlotTakenException("Another booking took this time.");
         }
+        catch (DbUpdateException ex) when (IsDuplicateKey(ex))
+        {
+            // Another request saved the same idempotency key first. The use case turns this into the
+            // existing booking, so the client gets the same answer.
+            throw new SlotTakenException("Another booking took this time.");
+        }
     }
 
     public async Task<List<Booking>> FindOverlappingAsync(DateTime start, DateTime end)
@@ -51,5 +57,17 @@ public class EfBookingRepository : IBookingRepository
         return await _db.Bookings
             .Where(b => !b.IsCancelled && b.Start < end && start < b.End)
             .ToListAsync();
+    }
+
+    public async Task<Booking?> FindByIdempotencyKeyAsync(string key)
+    {
+        return await _db.Bookings.FirstOrDefaultAsync(b => b.IdempotencyKey == key);
+    }
+
+    // SQL Server error 2601 or 2627 means a unique index was broken.
+    private static bool IsDuplicateKey(DbUpdateException ex)
+    {
+        return ex.InnerException is Microsoft.Data.SqlClient.SqlException sql
+            && (sql.Number == 2601 || sql.Number == 2627);
     }
 }

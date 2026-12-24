@@ -24,6 +24,17 @@ public class SalonDbContext : DbContext
             .WithMany()
             .HasForeignKey(b => b.ServiceId);
 
+        // A client's idempotency key belongs to at most one booking. Bookings without a key store NULL,
+        // and the filter lets those share it.
+        modelBuilder.Entity<Booking>()
+            .Property(b => b.IdempotencyKey)
+            .HasMaxLength(64);
+
+        modelBuilder.Entity<Booking>()
+            .HasIndex(b => b.IdempotencyKey)
+            .IsUnique()
+            .HasFilter("[IdempotencyKey] IS NOT NULL");
+
         // The availability query finds the bookings on a day, so it needs an index on Start.
         // The overlap check finds bookings that end after the new start, so it needs an index on End.
         // Each index also stores the other columns the query reads, so SQL Server does not

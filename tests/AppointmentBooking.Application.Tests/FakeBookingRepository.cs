@@ -24,6 +24,12 @@ public class FakeBookingRepository : IBookingRepository
         return Task.FromResult(overlapping);
     }
 
+    public Task<Booking?> FindByIdempotencyKeyAsync(string key)
+    {
+        var booking = _bookings.FirstOrDefault(b => b.IdempotencyKey == key);
+        return Task.FromResult(booking);
+    }
+
     // Test helper: lets a test check what was saved.
     public IReadOnlyList<Booking> Saved => _bookings;
 }

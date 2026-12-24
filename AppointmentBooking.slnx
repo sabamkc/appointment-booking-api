@@ -6,6 +6,7 @@
     <Project Path="src/AppointmentBooking.Infrastructure/AppointmentBooking.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/AppointmentBooking.Api.Tests/AppointmentBooking.Api.Tests.csproj" />
     <Project Path="tests/AppointmentBooking.Application.Tests/AppointmentBooking.Application.Tests.csproj" />
     <Project Path="tests/AppointmentBooking.Domain.Tests/AppointmentBooking.Domain.Tests.csproj" />
     <Project Path="tests/AppointmentBooking.Infrastructure.Tests/AppointmentBooking.Infrastructure.Tests.csproj" />

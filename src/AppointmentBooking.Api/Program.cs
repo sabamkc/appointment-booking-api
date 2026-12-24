@@ -2,6 +2,7 @@ using AppointmentBooking.Api;
 using AppointmentBooking.Application;
 using AppointmentBooking.Domain;
 using AppointmentBooking.Infrastructure;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -79,9 +80,22 @@ app.MapGet("/services/{id}/slots", async (Guid id, DateTime date, SalonDbContext
 });
 
 // 6. POST /bookings books a slot. BookSlot checks the rules and the clashes.
-//    Returns 400 if a rule is broken, and 409 if the time is taken.
-app.MapPost("/bookings", async (BookingRequest request, SalonDbContext db, BookSlot bookSlot, WeeklySchedule schedule, TimeZoneInfo zone) =>
+//    An optional Idempotency-Key header makes a repeated request return the same booking.
+//    201 when booked, 200 for a repeated key, 400 for a broken rule or a bad key,
+//    404 for an unknown service, 409 when the time is taken, 422 when a key is reused for another booking.
+app.MapPost("/bookings", async (
+    BookingRequest request,
+    [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey,
+    SalonDbContext db,
+    BookSlot bookSlot,
+    WeeklySchedule schedule,
+    TimeZoneInfo zone) =>
 {
+    if (idempotencyKey is not null && (idempotencyKey.Length == 0 || idempotencyKey.Length > 64))
+    {
+        return Results.Problem(title: "Bad Idempotency-Key", detail: "The key must be 1 to 64 characters.", statusCode: 400);
+    }
+
     // The API still finds the service itself. BookSlot receives the service object.
     var service = await db.Services.FindAsync(request.ServiceId);
     if (service is null)
@@ -91,8 +105,10 @@ app.MapPost("/bookings", async (BookingRequest request, SalonDbContext db, BookS
 
     try
     {
-        var booking = await bookSlot.ExecuteAsync(service, request.Start, schedule, SalonClock.Now(zone));
-        return Results.Created($"/bookings/{booking.Id}", booking);
+        var result = await bookSlot.ExecuteAsync(service, request.Start, schedule, SalonClock.Now(zone), idempotencyKey);
+        return result.IsReplay
+            ? Results.Ok(result.Booking)
+            : Results.Created($"/bookings/{result.Booking.Id}", result.Booking);
     }
     catch (ArgumentException ex)
     {
@@ -101,6 +117,10 @@ app.MapPost("/bookings", async (BookingRequest request, SalonDbContext db, BookS
     catch (SlotTakenException ex)
     {
         return Results.Problem(title: "Slot already taken", detail: ex.Message, statusCode: 409);
+    }
+    catch (IdempotencyKeyReusedException ex)
+    {
+        return Results.Problem(title: "Idempotency key reused", detail: ex.Message, statusCode: 422);
     }
 });
 
@@ -130,3 +150,6 @@ app.MapPost("/bookings/{id}/cancel", async (Guid id, SalonDbContext db, TimeZone
 app.MapHealthChecks("/health");
 
 app.Run();
+
+// Lets the API tests start the app in memory.
+public partial class Program { }
