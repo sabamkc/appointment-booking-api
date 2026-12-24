@@ -3,6 +3,7 @@ using AppointmentBooking.Application;
 using AppointmentBooking.Domain;
 using AppointmentBooking.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,9 +11,14 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<SalonDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("Default")));
 
-// 2. Read the salon's opening hours from appsettings.json, and keep them in memory.
-var salonHours = builder.Configuration.GetSection("SalonHours").Get<SalonHoursOptions>() ?? new SalonHoursOptions();
-builder.Services.AddSingleton(ScheduleFactory.From(salonHours));
+// 2. The salon's opening hours come from appsettings.json (section SalonHours).
+//    They are checked when the app starts, so a bad setting stops the app here.
+builder.Services.AddOptions<SalonHoursOptions>()
+    .Bind(builder.Configuration.GetSection("SalonHours"))
+    .ValidateOnStart();
+builder.Services.AddSingleton<IValidateOptions<SalonHoursOptions>, SalonHoursValidator>();
+builder.Services.AddSingleton(sp =>
+    ScheduleFactory.From(sp.GetRequiredService<IOptions<SalonHoursOptions>>().Value));
 
 // 2b. The salon's time zone. "Now" is worked out in this zone.
 var salonZone = TimeZoneInfo.FindSystemTimeZoneById(builder.Configuration["SalonTimeZone"] ?? "Europe/London");
@@ -22,6 +28,10 @@ builder.Services.AddSingleton(salonZone);
 //     Scoped, like the database context, so each request gets its own.
 builder.Services.AddScoped<IBookingRepository, EfBookingRepository>();
 builder.Services.AddScoped<BookSlot>();
+
+// 2d. Health checks: the API answers, and the database answers.
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<SalonDbContext>();
 
 var app = builder.Build();
 
@@ -115,5 +125,8 @@ app.MapPost("/bookings/{id}/cancel", async (Guid id, SalonDbContext db, TimeZone
     await db.SaveChangesAsync();
     return Results.Ok(booking);
 });
+
+// 8. GET /health answers 200 when the API and the database work, and 503 when they do not.
+app.MapHealthChecks("/health");
 
 app.Run();
