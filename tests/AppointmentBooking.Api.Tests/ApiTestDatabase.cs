@@ -17,7 +17,9 @@ internal static class ApiTestDatabase
             .AddUserSecrets(typeof(ApiTestDatabase).Assembly)
             .Build();
 
+        // In CI there are no user secrets, so the connection can come from an environment variable instead.
         var testConnection = config["ConnectionStrings:Test"]
+            ?? Environment.GetEnvironmentVariable("ConnectionStrings__Test")
             ?? throw new InvalidOperationException(
                 "Set ConnectionStrings:Test with dotnet user-secrets (see the Infrastructure test project).");
 
