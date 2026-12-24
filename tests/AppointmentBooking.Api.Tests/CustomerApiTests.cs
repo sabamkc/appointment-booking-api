@@ -9,11 +9,17 @@ namespace AppointmentBooking.Api.Tests;
 public class CustomerApiTests
 {
     private static readonly DateTime Monday = ApiRequests.Monday;
+    private readonly SqlServerFixture _sql;
+
+    public CustomerApiTests(SqlServerFixture sql)
+    {
+        _sql = sql;
+    }
 
     [Fact]
     public async Task Staff_endpoints_refuse_a_request_without_the_key()
     {
-        var connection = ApiTestDatabase.ConnectionString();
+        var connection = ApiTestDatabase.ConnectionString(_sql);
         await ApiTestDatabase.ResetAsync(connection);
         using var factory = new SalonApiFactory(connection);
         using var client = factory.CreateClient();
@@ -27,7 +33,7 @@ public class CustomerApiTests
     [Fact]
     public async Task Staff_endpoints_refuse_a_wrong_key()
     {
-        var connection = ApiTestDatabase.ConnectionString();
+        var connection = ApiTestDatabase.ConnectionString(_sql);
         await ApiTestDatabase.ResetAsync(connection);
         using var factory = new SalonApiFactory(connection);
         using var client = factory.CreateClient();
@@ -42,7 +48,7 @@ public class CustomerApiTests
     [Fact]
     public async Task Staff_can_read_a_customer_and_deleting_clears_the_details_and_is_recorded_without_them()
     {
-        var connection = ApiTestDatabase.ConnectionString();
+        var connection = ApiTestDatabase.ConnectionString(_sql);
         await ApiTestDatabase.ResetAsync(connection);
         using var factory = new SalonApiFactory(connection);
         using var client = factory.CreateClient();
@@ -72,7 +78,7 @@ public class CustomerApiTests
     [Fact]
     public async Task Deleting_twice_returns_204_both_times()
     {
-        var connection = ApiTestDatabase.ConnectionString();
+        var connection = ApiTestDatabase.ConnectionString(_sql);
         await ApiTestDatabase.ResetAsync(connection);
         using var factory = new SalonApiFactory(connection);
         using var client = factory.CreateClient();
@@ -90,7 +96,7 @@ public class CustomerApiTests
     [Fact]
     public async Task Deleting_is_refused_with_409_while_a_booking_has_not_ended()
     {
-        var connection = ApiTestDatabase.ConnectionString();
+        var connection = ApiTestDatabase.ConnectionString(_sql);
         var serviceId = await ApiTestDatabase.ResetAsync(connection);
         using var factory = new SalonApiFactory(connection);
         using var client = factory.CreateClient();
@@ -108,7 +114,7 @@ public class CustomerApiTests
     [Fact]
     public async Task A_deleted_customer_cannot_book()
     {
-        var connection = ApiTestDatabase.ConnectionString();
+        var connection = ApiTestDatabase.ConnectionString(_sql);
         var serviceId = await ApiTestDatabase.ResetAsync(connection);
         using var factory = new SalonApiFactory(connection);
         using var client = factory.CreateClient();
@@ -126,7 +132,7 @@ public class CustomerApiTests
     [Fact]
     public async Task Deleting_an_unknown_customer_is_refused_with_404()
     {
-        var connection = ApiTestDatabase.ConnectionString();
+        var connection = ApiTestDatabase.ConnectionString(_sql);
         await ApiTestDatabase.ResetAsync(connection);
         using var factory = new SalonApiFactory(connection);
         using var client = factory.CreateClient();
@@ -140,7 +146,7 @@ public class CustomerApiTests
     [Fact]
     public async Task A_customer_with_a_bad_phone_number_is_refused_with_400()
     {
-        var connection = ApiTestDatabase.ConnectionString();
+        var connection = ApiTestDatabase.ConnectionString(_sql);
         await ApiTestDatabase.ResetAsync(connection);
         using var factory = new SalonApiFactory(connection);
         using var client = factory.CreateClient();

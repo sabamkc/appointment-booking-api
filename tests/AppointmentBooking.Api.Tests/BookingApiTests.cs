@@ -10,11 +10,17 @@ namespace AppointmentBooking.Api.Tests;
 public class BookingApiTests
 {
     private static readonly DateTime Monday = ApiRequests.Monday;
+    private readonly SqlServerFixture _sql;
+
+    public BookingApiTests(SqlServerFixture sql)
+    {
+        _sql = sql;
+    }
 
     [Fact]
     public async Task Same_key_sent_twice_returns_the_same_booking()
     {
-        var connection = ApiTestDatabase.ConnectionString();
+        var connection = ApiTestDatabase.ConnectionString(_sql);
         var serviceId = await ApiTestDatabase.ResetAsync(connection);
         using var factory = new SalonApiFactory(connection);
         using var client = factory.CreateClient();
@@ -34,7 +40,7 @@ public class BookingApiTests
     [Fact]
     public async Task Same_key_for_a_different_time_is_refused_with_422()
     {
-        var connection = ApiTestDatabase.ConnectionString();
+        var connection = ApiTestDatabase.ConnectionString(_sql);
         var serviceId = await ApiTestDatabase.ResetAsync(connection);
         using var factory = new SalonApiFactory(connection);
         using var client = factory.CreateClient();
@@ -50,7 +56,7 @@ public class BookingApiTests
     [Fact]
     public async Task Overlapping_booking_is_refused_with_409()
     {
-        var connection = ApiTestDatabase.ConnectionString();
+        var connection = ApiTestDatabase.ConnectionString(_sql);
         var serviceId = await ApiTestDatabase.ResetAsync(connection);
         using var factory = new SalonApiFactory(connection);
         using var client = factory.CreateClient();
@@ -66,7 +72,7 @@ public class BookingApiTests
     [Fact]
     public async Task Key_longer_than_64_characters_is_refused_with_400()
     {
-        var connection = ApiTestDatabase.ConnectionString();
+        var connection = ApiTestDatabase.ConnectionString(_sql);
         var serviceId = await ApiTestDatabase.ResetAsync(connection);
         using var factory = new SalonApiFactory(connection);
         using var client = factory.CreateClient();
@@ -80,7 +86,7 @@ public class BookingApiTests
     [Fact]
     public async Task Booking_for_an_unknown_customer_is_refused_with_404()
     {
-        var connection = ApiTestDatabase.ConnectionString();
+        var connection = ApiTestDatabase.ConnectionString(_sql);
         var serviceId = await ApiTestDatabase.ResetAsync(connection);
         using var factory = new SalonApiFactory(connection);
         using var client = factory.CreateClient();
@@ -93,7 +99,7 @@ public class BookingApiTests
     [Fact]
     public async Task Cancelling_by_the_owner_frees_the_time()
     {
-        var connection = ApiTestDatabase.ConnectionString();
+        var connection = ApiTestDatabase.ConnectionString(_sql);
         var serviceId = await ApiTestDatabase.ResetAsync(connection);
         using var factory = new SalonApiFactory(connection);
         using var client = factory.CreateClient();
@@ -110,7 +116,7 @@ public class BookingApiTests
     [Fact]
     public async Task Cancelling_someone_elses_booking_is_refused_with_404_and_the_booking_stays()
     {
-        var connection = ApiTestDatabase.ConnectionString();
+        var connection = ApiTestDatabase.ConnectionString(_sql);
         var serviceId = await ApiTestDatabase.ResetAsync(connection);
         using var factory = new SalonApiFactory(connection);
         using var client = factory.CreateClient();
@@ -128,7 +134,7 @@ public class BookingApiTests
     [Fact]
     public async Task Free_slots_leave_out_a_time_that_is_booked()
     {
-        var connection = ApiTestDatabase.ConnectionString();
+        var connection = ApiTestDatabase.ConnectionString(_sql);
         var serviceId = await ApiTestDatabase.ResetAsync(connection);
         using var factory = new SalonApiFactory(connection);
         using var client = factory.CreateClient();
@@ -148,7 +154,7 @@ public class BookingApiTests
     [Fact]
     public async Task Health_check_answers_200_when_the_database_works()
     {
-        var connection = ApiTestDatabase.ConnectionString();
+        var connection = ApiTestDatabase.ConnectionString(_sql);
         await ApiTestDatabase.ResetAsync(connection);
         using var factory = new SalonApiFactory(connection);
         using var client = factory.CreateClient();

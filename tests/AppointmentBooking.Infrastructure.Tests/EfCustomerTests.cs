@@ -9,13 +9,20 @@ namespace AppointmentBooking.Infrastructure.Tests;
 [Collection("Test database")]
 public class EfCustomerTests
 {
+    private readonly SqlServerFixture _sql;
+
+    public EfCustomerTests(SqlServerFixture sql)
+    {
+        _sql = sql;
+    }
+
     private static readonly DateTime NowForTests = new DateTime(2026, 12, 20, 9, 0, 0);
     private static readonly DateTime Monday = new DateTime(2027, 3, 1, 10, 0, 0);
 
     [Fact]
     public async Task Deleting_personal_data_clears_the_name_and_phone_and_is_recorded()
     {
-        var options = TestDatabase.Options();
+        var options = TestDatabase.Options(_sql);
         var (_, customer) = await SeedAsync(options);
         var register = new MemoryRegister();
 
@@ -38,7 +45,7 @@ public class EfCustomerTests
     [Fact]
     public async Task Deletion_is_refused_while_a_booking_has_not_ended()
     {
-        var options = TestDatabase.Options();
+        var options = TestDatabase.Options(_sql);
         var (service, customer) = await SeedAsync(options);
         await BookAsync(options, service, customer.Id);
         var register = new MemoryRegister();
@@ -58,7 +65,7 @@ public class EfCustomerTests
     [Fact]
     public async Task A_customer_whose_details_were_deleted_cannot_book()
     {
-        var options = TestDatabase.Options();
+        var options = TestDatabase.Options(_sql);
         var (service, customer) = await SeedAsync(options);
         await DeleteAsync(options, customer.Id);
 
@@ -78,7 +85,7 @@ public class EfCustomerTests
     [Fact]
     public async Task A_deletion_fails_if_a_booking_is_saved_while_the_deletion_is_checking()
     {
-        var options = TestDatabase.Options();
+        var options = TestDatabase.Options(_sql);
         var (service, customer) = await SeedAsync(options);
         var register = new MemoryRegister();
 

@@ -1,40 +1,16 @@
 using AppointmentBooking.Domain;
 using AppointmentBooking.Infrastructure;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 
 namespace AppointmentBooking.Api.Tests;
 
 // The API tests use their own database, AppointmentBooking_ApiTest, so they never reset the
-// database that the Infrastructure tests use. The connection comes from the same user secrets.
+// database that the Infrastructure tests use. SqlServerFixture starts the SQL Server container.
 internal static class ApiTestDatabase
 {
-    private const string RequiredDatabase = "Database=AppointmentBooking_ApiTest";
+    public const string Name = "AppointmentBooking_ApiTest";
 
-    public static string ConnectionString()
-    {
-        var config = new ConfigurationBuilder()
-            .AddUserSecrets(typeof(ApiTestDatabase).Assembly)
-            .Build();
-
-        // In CI there are no user secrets, so the connection can come from an environment variable instead.
-        var testConnection = config["ConnectionStrings:Test"]
-            ?? Environment.GetEnvironmentVariable("ConnectionStrings__Test")
-            ?? throw new InvalidOperationException(
-                "Set ConnectionStrings:Test with dotnet user-secrets (see the Infrastructure test project).");
-
-        var connection = testConnection.Replace(
-            "Database=AppointmentBooking_Test", RequiredDatabase, StringComparison.OrdinalIgnoreCase);
-
-        // Safety check: the tests delete and recreate this database, so it must be the API test database.
-        if (!connection.Contains(RequiredDatabase, StringComparison.OrdinalIgnoreCase))
-        {
-            throw new InvalidOperationException(
-                "The test connection must use the database AppointmentBooking_Test, which becomes AppointmentBooking_ApiTest.");
-        }
-
-        return connection;
-    }
+    public static string ConnectionString(SqlServerFixture sql) => sql.ConnectionString(Name);
 
     public static SalonDbContext CreateContext(string connection)
     {

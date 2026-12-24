@@ -1,12 +1,26 @@
+using System.Globalization;
+using System.Threading.RateLimiting;
 using AppointmentBooking.Api;
 using AppointmentBooking.Application;
 using AppointmentBooking.Domain;
 using AppointmentBooking.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// 0. Logging with Serilog. The levels are set in appsettings.json (section Serilog).
+//    The code logs ids only. It never logs a name or a phone number.
+//    ClearProviders removes the default console logger, so each line is written once, by Serilog.
+//    writeToProviders also passes each line to any other logger registered (the tests use one).
+builder.Logging.ClearProviders();
+builder.Host.UseSerilog((context, configuration) => configuration
+    .ReadFrom.Configuration(context.Configuration)
+    .WriteTo.Console(),
+    writeToProviders: true);
 
 // 1. Tell the app where the database is.
 builder.Services.AddDbContext<SalonDbContext>(options =>
@@ -46,7 +60,70 @@ builder.Services.AddSingleton<StaffKeyFilter>();
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<SalonDbContext>();
 
+// 2f. Rate limits for the two open POST endpoints. Each client (one IP address) may make only so many.
+//     The numbers are in appsettings.json (section RateLimits). A zero or negative number stops the app at start.
+const string SignUpPolicy = "customer-sign-up";
+const string BookingPolicy = "booking-requests";
+
+builder.Services.AddOptions<RateLimitOptions>()
+    .Bind(builder.Configuration.GetSection(RateLimitOptions.SectionName))
+    .Validate(o => o.CustomerSignUpPerHour > 0 && o.BookingRequestsPerMinute > 0,
+        "RateLimits: both limits must be numbers above zero. Check appsettings.json, section RateLimits.")
+    .ValidateOnStart();
+
+builder.Services.AddRateLimiter(options =>
+{
+    // A refused request gets 429 "too many requests". The default answer would be 503.
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.AddPolicy(SignUpPolicy, context =>
+    {
+        var limit = context.RequestServices.GetRequiredService<IOptions<RateLimitOptions>>().Value.CustomerSignUpPerHour;
+        return RateLimitPartition.GetFixedWindowLimiter(ClientKey(context), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = limit,
+            Window = TimeSpan.FromHours(1),
+            QueueLimit = 0
+        });
+    });
+
+    options.AddPolicy(BookingPolicy, context =>
+    {
+        var limit = context.RequestServices.GetRequiredService<IOptions<RateLimitOptions>>().Value.BookingRequestsPerMinute;
+        return RateLimitPartition.GetFixedWindowLimiter(ClientKey(context), _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = limit,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        });
+    });
+
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        // Tell the client when it may try again, when the limiter knows the answer.
+        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+        {
+            context.HttpContext.Response.Headers["Retry-After"] =
+                Math.Ceiling(retryAfter.TotalSeconds).ToString(CultureInfo.InvariantCulture);
+        }
+
+        await Results.Problem(
+            title: "Too many requests",
+            detail: "Please wait a while before trying again.",
+            statusCode: StatusCodes.Status429TooManyRequests).ExecuteAsync(context.HttpContext);
+    };
+});
+
+// One client is one IP address. It is only a key in memory, and it is never logged.
+static string ClientKey(HttpContext context) => context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
 var app = builder.Build();
+
+// Logs one line per request: the method, the path, the status code and the time taken. Bodies are not logged.
+app.UseSerilogRequestLogging();
+
+// Checks the rate limits on the endpoints that ask for them (see RequireRateLimiting below).
+app.UseRateLimiter();
 
 // 3. In development only: add two example services if there are none yet.
 if (app.Environment.IsDevelopment())
@@ -83,18 +160,19 @@ app.MapGet("/services/{id}/slots", async (Guid id, DateTime date, SalonDbContext
 });
 
 // 6. POST /customers registers a customer with a name and a phone number. Returns the id to keep.
-app.MapPost("/customers", async (CustomerRequest request, RegisterCustomer registerCustomer) =>
+app.MapPost("/customers", async (CustomerRequest request, RegisterCustomer registerCustomer, ILogger<Program> logger) =>
 {
     try
     {
         var customer = await registerCustomer.ExecuteAsync(request.Name, request.Phone);
+        logger.LogInformation("Customer {CustomerId} registered", customer.Id);
         return Results.Created($"/customers/{customer.Id}", new CustomerCreatedResponse(customer.Id));
     }
     catch (ArgumentException ex)
     {
         return Results.Problem(title: "Customer not allowed", detail: ex.Message, statusCode: 400);
     }
-});
+}).RequireRateLimiting(SignUpPolicy);
 
 // 7. GET /customers/{id} shows a customer's details to staff.
 app.MapGet("/customers/{id}", async (Guid id, SalonDbContext db) =>
@@ -110,11 +188,20 @@ app.MapGet("/customers/{id}", async (Guid id, SalonDbContext db) =>
 
 // 8. DELETE /customers/{id}/personal-data clears a customer's name and phone, for staff.
 //    204 when it is deleted (or was already), 409 while the customer has upcoming bookings.
-app.MapDelete("/customers/{id}/personal-data", async (Guid id, DeleteCustomerPersonalData deletion, TimeZoneInfo zone) =>
+app.MapDelete("/customers/{id}/personal-data", async (Guid id, DeleteCustomerPersonalData deletion, TimeZoneInfo zone, ILogger<Program> logger) =>
 {
     try
     {
-        await deletion.ExecuteAsync(id, SalonClock.Now(zone));
+        var deletedNow = await deletion.ExecuteAsync(id, SalonClock.Now(zone));
+        if (deletedNow)
+        {
+            logger.LogInformation("Personal data cleared for customer {CustomerId}", id);
+        }
+        else
+        {
+            logger.LogInformation("Personal data was already cleared for customer {CustomerId}", id);
+        }
+
         return Results.NoContent();
     }
     catch (CustomerNotFoundException)
@@ -123,6 +210,7 @@ app.MapDelete("/customers/{id}/personal-data", async (Guid id, DeleteCustomerPer
     }
     catch (CustomerHasUpcomingBookingsException ex)
     {
+        logger.LogInformation("Personal data not cleared for customer {CustomerId}: upcoming bookings", id);
         var starts = string.Join(", ", ex.Starts.Select(s => s.ToString("yyyy-MM-dd HH:mm")));
         return Results.Problem(
             title: "Customer has upcoming bookings",
@@ -145,7 +233,8 @@ app.MapPost("/bookings", async (
     SalonDbContext db,
     BookSlot bookSlot,
     WeeklySchedule schedule,
-    TimeZoneInfo zone) =>
+    TimeZoneInfo zone,
+    ILogger<Program> logger) =>
 {
     if (idempotencyKey is not null && (idempotencyKey.Length == 0 || idempotencyKey.Length > 64))
     {
@@ -170,6 +259,11 @@ app.MapPost("/bookings", async (
         var result = await bookSlot.ExecuteAsync(
             service, request.CustomerId, request.Start, schedule, SalonClock.Now(zone), idempotencyKey);
 
+        if (!result.IsReplay)
+        {
+            logger.LogInformation("Booking {BookingId} made for customer {CustomerId}", result.Booking.Id, result.Booking.CustomerId);
+        }
+
         return result.IsReplay
             ? Results.Ok(BookingResponse.From(result.Booking))
             : Results.Created($"/bookings/{result.Booking.Id}", BookingResponse.From(result.Booking));
@@ -190,14 +284,15 @@ app.MapPost("/bookings", async (
     {
         return Results.Problem(title: "Idempotency key reused", detail: ex.Message, statusCode: 422);
     }
-});
+}).RequireRateLimiting(BookingPolicy);
 
 // 10. POST /bookings/{id}/cancel cancels a booking, if it is not too late and the customer owns it.
-app.MapPost("/bookings/{id}/cancel", async (Guid id, CancelRequest request, CancelBooking cancelBooking, TimeZoneInfo zone) =>
+app.MapPost("/bookings/{id}/cancel", async (Guid id, CancelRequest request, CancelBooking cancelBooking, TimeZoneInfo zone, ILogger<Program> logger) =>
 {
     try
     {
         var booking = await cancelBooking.ExecuteAsync(id, request.CustomerId, SalonClock.Now(zone));
+        logger.LogInformation("Booking {BookingId} cancelled for customer {CustomerId}", booking.Id, booking.CustomerId);
         return Results.Ok(BookingResponse.From(booking));
     }
     catch (BookingNotFoundException)

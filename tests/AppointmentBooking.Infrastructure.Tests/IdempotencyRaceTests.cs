@@ -9,6 +9,13 @@ namespace AppointmentBooking.Infrastructure.Tests;
 [Collection("Test database")]
 public class IdempotencyRaceTests
 {
+    private readonly SqlServerFixture _sql;
+
+    public IdempotencyRaceTests(SqlServerFixture sql)
+    {
+        _sql = sql;
+    }
+
     private static readonly DateTime NowForTests = new DateTime(2026, 12, 20, 9, 0, 0);
 
     // Two requests with the same key run at the same time. Request A checks the time and pauses.
@@ -17,7 +24,7 @@ public class IdempotencyRaceTests
     [Fact]
     public async Task Two_requests_with_the_same_key_give_one_booking_and_the_same_answer()
     {
-        var options = TestDatabase.Options();
+        var options = TestDatabase.Options(_sql);
         await TestDatabase.ResetAsync(options);
 
         var service = new SalonService("Haircut", TimeSpan.FromMinutes(60));

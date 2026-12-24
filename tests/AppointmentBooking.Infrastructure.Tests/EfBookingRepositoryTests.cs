@@ -9,6 +9,13 @@ namespace AppointmentBooking.Infrastructure.Tests;
 [Collection("Test database")]
 public class EfBookingRepositoryTests
 {
+    private readonly SqlServerFixture _sql;
+
+    public EfBookingRepositoryTests(SqlServerFixture sql)
+    {
+        _sql = sql;
+    }
+
     private static readonly DateTime NowForTests = new DateTime(2026, 12, 20, 9, 0, 0);
 
     // Two requests reach the database at the same time. Request A checks the time, then request B
@@ -16,7 +23,7 @@ public class EfBookingRepositoryTests
     [Fact]
     public async Task A_booking_is_refused_if_another_booking_takes_the_time_after_its_check()
     {
-        var options = TestDatabase.Options();
+        var options = TestDatabase.Options(_sql);
         await TestDatabase.ResetAsync(options);
 
         var service = new SalonService("Haircut", TimeSpan.FromMinutes(60));
