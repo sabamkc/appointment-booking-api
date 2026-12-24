@@ -42,7 +42,15 @@ namespace AppointmentBooking.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("End");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("End"), new[] { "Start", "IsCancelled", "ServiceId" });
+
                     b.HasIndex("ServiceId");
+
+                    b.HasIndex("Start");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("Start"), new[] { "End", "IsCancelled", "ServiceId" });
 
                     b.ToTable("Bookings");
                 });

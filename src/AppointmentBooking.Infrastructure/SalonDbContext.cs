@@ -24,6 +24,18 @@ public class SalonDbContext : DbContext
             .WithMany()
             .HasForeignKey(b => b.ServiceId);
 
+        // The availability query finds the bookings on a day, so it needs an index on Start.
+        // The overlap check finds bookings that end after the new start, so it needs an index on End.
+        // Each index also stores the other columns the query reads, so SQL Server does not
+        // need to go back to the table for each row.
+        modelBuilder.Entity<Booking>()
+            .HasIndex(b => b.Start)
+            .IncludeProperties(b => new { b.End, b.IsCancelled, b.ServiceId });
+
+        modelBuilder.Entity<Booking>()
+            .HasIndex(b => b.End)
+            .IncludeProperties(b => new { b.Start, b.IsCancelled, b.ServiceId });
+
         // Every booking changes the chair row. SQL Server sets RowVersion on each change,
         // so a booking that saves from an older copy of the row is refused.
         modelBuilder.Entity<Chair>()
