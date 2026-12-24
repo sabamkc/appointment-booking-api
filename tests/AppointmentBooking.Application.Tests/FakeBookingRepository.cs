@@ -30,6 +30,26 @@ public class FakeBookingRepository : IBookingRepository
         return Task.FromResult(booking);
     }
 
+    public Task<List<Booking>> FindBookingsOnDayAsync(DateTime dayStart, DateTime dayEnd)
+    {
+        var onDay = _bookings
+            .Where(b => !b.IsCancelled && b.Start >= dayStart && b.Start < dayEnd)
+            .ToList();
+
+        return Task.FromResult(onDay);
+    }
+
+    public Task<Booking?> GetBookingAsync(Guid id)
+    {
+        return Task.FromResult(_bookings.FirstOrDefault(b => b.Id == id));
+    }
+
+    // Nothing to save: the fake keeps the same objects that the tests hold.
+    public Task SaveChangesAsync()
+    {
+        return Task.CompletedTask;
+    }
+
     // Test helper: lets a test check what was saved.
     public IReadOnlyList<Booking> Saved => _bookings;
 }

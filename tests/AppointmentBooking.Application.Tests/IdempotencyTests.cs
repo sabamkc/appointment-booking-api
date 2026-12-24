@@ -6,6 +6,7 @@ namespace AppointmentBooking.Application.Tests;
 public class IdempotencyTests
 {
     private static readonly DateTime NowForTests = new DateTime(2026, 12, 17, 9, 0, 0);
+    private static readonly Guid CustomerId = Guid.NewGuid();
 
     [Fact]
     public async Task Same_key_twice_returns_the_same_booking_and_saves_only_once()
@@ -16,8 +17,8 @@ public class IdempotencyTests
         var schedule = SalonSchedule();
         var start = new DateTime(2026, 12, 21, 10, 0, 0);
 
-        var first = await bookSlot.ExecuteAsync(service, start, schedule, NowForTests, "key-1");
-        var second = await bookSlot.ExecuteAsync(service, start, schedule, NowForTests, "key-1");
+        var first = await bookSlot.ExecuteAsync(service, CustomerId,start, schedule, NowForTests, "key-1");
+        var second = await bookSlot.ExecuteAsync(service, CustomerId,start, schedule, NowForTests, "key-1");
 
         Assert.False(first.IsReplay);
         Assert.True(second.IsReplay);
@@ -32,10 +33,10 @@ public class IdempotencyTests
         var bookSlot = new BookSlot(repository);
         var service = OneHourService();
         var schedule = SalonSchedule();
-        await bookSlot.ExecuteAsync(service, new DateTime(2026, 12, 21, 10, 0, 0), schedule, NowForTests, "key-1");
+        await bookSlot.ExecuteAsync(service, CustomerId,new DateTime(2026, 12, 21, 10, 0, 0), schedule, NowForTests, "key-1");
 
         await Assert.ThrowsAsync<IdempotencyKeyReusedException>(() =>
-            bookSlot.ExecuteAsync(service, new DateTime(2026, 12, 21, 11, 0, 0), schedule, NowForTests, "key-1"));
+            bookSlot.ExecuteAsync(service, CustomerId,new DateTime(2026, 12, 21, 11, 0, 0), schedule, NowForTests, "key-1"));
 
         Assert.Single(repository.Saved);
     }
@@ -49,10 +50,10 @@ public class IdempotencyTests
         var schedule = SalonSchedule();
         var start = new DateTime(2026, 12, 21, 10, 0, 0);
 
-        await bookSlot.ExecuteAsync(service, start, schedule, NowForTests);
+        await bookSlot.ExecuteAsync(service, CustomerId,start, schedule, NowForTests);
 
         await Assert.ThrowsAsync<SlotTakenException>(() =>
-            bookSlot.ExecuteAsync(service, start, schedule, NowForTests));
+            bookSlot.ExecuteAsync(service, CustomerId,start, schedule, NowForTests));
 
         Assert.Single(repository.Saved);
     }

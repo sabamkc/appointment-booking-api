@@ -6,6 +6,7 @@ namespace AppointmentBooking.Application.Tests;
 public class BookSlotTests
 {
     private static readonly DateTime NowForTests = new DateTime(2026, 12, 17, 9, 0, 0);
+    private static readonly Guid CustomerId = Guid.NewGuid();
 
     [Fact]
     public async Task Free_time_is_saved()
@@ -13,7 +14,7 @@ public class BookSlotTests
         var repository = new FakeBookingRepository();
         var bookSlot = new BookSlot(repository);
 
-        await bookSlot.ExecuteAsync(OneHourService(), new DateTime(2026, 12, 21, 10, 0, 0), SalonSchedule(), NowForTests);
+        await bookSlot.ExecuteAsync(OneHourService(), CustomerId,new DateTime(2026, 12, 21, 10, 0, 0), SalonSchedule(), NowForTests);
 
         Assert.Single(repository.Saved);
     }
@@ -25,10 +26,10 @@ public class BookSlotTests
         var bookSlot = new BookSlot(repository);
         var service = OneHourService();
         var schedule = SalonSchedule();
-        await bookSlot.ExecuteAsync(service, new DateTime(2026, 12, 21, 10, 0, 0), schedule, NowForTests);
+        await bookSlot.ExecuteAsync(service, CustomerId,new DateTime(2026, 12, 21, 10, 0, 0), schedule, NowForTests);
 
         await Assert.ThrowsAsync<SlotTakenException>(() =>
-            bookSlot.ExecuteAsync(service, new DateTime(2026, 12, 21, 10, 30, 0), schedule, NowForTests));
+            bookSlot.ExecuteAsync(service, CustomerId,new DateTime(2026, 12, 21, 10, 30, 0), schedule, NowForTests));
 
         Assert.Single(repository.Saved);
     }
@@ -40,7 +41,7 @@ public class BookSlotTests
         var bookSlot = new BookSlot(repository);
 
         await Assert.ThrowsAsync<ArgumentException>(() =>
-            bookSlot.ExecuteAsync(OneHourService(), new DateTime(2026, 12, 21, 8, 0, 0), SalonSchedule(), NowForTests));
+            bookSlot.ExecuteAsync(OneHourService(), CustomerId,new DateTime(2026, 12, 21, 8, 0, 0), SalonSchedule(), NowForTests));
 
         Assert.Empty(repository.Saved);
     }
@@ -52,9 +53,9 @@ public class BookSlotTests
         var bookSlot = new BookSlot(repository);
         var service = OneHourService();
         var schedule = SalonSchedule();
-        await bookSlot.ExecuteAsync(service, new DateTime(2026, 12, 21, 10, 0, 0), schedule, NowForTests);
+        await bookSlot.ExecuteAsync(service, CustomerId,new DateTime(2026, 12, 21, 10, 0, 0), schedule, NowForTests);
 
-        await bookSlot.ExecuteAsync(service, new DateTime(2026, 12, 21, 11, 0, 0), schedule, NowForTests);
+        await bookSlot.ExecuteAsync(service, CustomerId,new DateTime(2026, 12, 21, 11, 0, 0), schedule, NowForTests);
 
         Assert.Equal(2, repository.Saved.Count);
     }
@@ -66,10 +67,10 @@ public class BookSlotTests
         var bookSlot = new BookSlot(repository);
         var service = OneHourService();
         var schedule = SalonSchedule();
-        await bookSlot.ExecuteAsync(service, new DateTime(2026, 12, 21, 10, 0, 0), schedule, NowForTests);
+        await bookSlot.ExecuteAsync(service, CustomerId,new DateTime(2026, 12, 21, 10, 0, 0), schedule, NowForTests);
         repository.Saved[0].Cancel(NowForTests);
 
-        await bookSlot.ExecuteAsync(service, new DateTime(2026, 12, 21, 10, 0, 0), schedule, NowForTests);
+        await bookSlot.ExecuteAsync(service, CustomerId,new DateTime(2026, 12, 21, 10, 0, 0), schedule, NowForTests);
 
         Assert.Equal(2, repository.Saved.Count);
     }

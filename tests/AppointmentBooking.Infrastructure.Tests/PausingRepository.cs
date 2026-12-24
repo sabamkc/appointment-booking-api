@@ -32,4 +32,11 @@ internal class PausingRepository : IBookingRepository
     }
 
     public Task SaveBookingAsync(Booking booking) => _inner.SaveBookingAsync(booking);
+
+    public Task<List<Booking>> FindBookingsOnDayAsync(DateTime dayStart, DateTime dayEnd) =>
+        _inner.FindBookingsOnDayAsync(dayStart, dayEnd);
+
+    public Task<Booking?> GetBookingAsync(Guid id) => _inner.GetBookingAsync(id);
+
+    public Task SaveChangesAsync() => _inner.SaveChangesAsync();
 }

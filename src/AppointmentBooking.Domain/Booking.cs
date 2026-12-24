@@ -7,7 +7,7 @@ public class Booking
     {
     }
 
-    public Booking(DateTime start, SalonService service, WeeklySchedule schedule, DateTime now, string? idempotencyKey = null)
+    public Booking(DateTime start, SalonService service, WeeklySchedule schedule, DateTime now, Guid customerId, string? idempotencyKey = null)
     {
         if (start <= now)
         {
@@ -29,6 +29,7 @@ public class Booking
 
         Id = Guid.NewGuid();
         ServiceId = service.Id;
+        CustomerId = customerId;
         Start = start;
         End = end;
         IsCancelled = false;
@@ -38,6 +39,9 @@ public class Booking
     public Guid Id { get; private set; }
 
     public Guid ServiceId { get; private set; }
+
+    // The customer who made the booking. Their name and phone are kept on the Customer row.
+    public Guid CustomerId { get; private set; }
 
     public DateTime Start { get; private set; }
 

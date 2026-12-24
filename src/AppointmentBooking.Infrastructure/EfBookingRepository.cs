@@ -25,6 +25,15 @@ public class EfBookingRepository : IBookingRepository
                 "Call FindOverlappingAsync before SaveBookingAsync, in the same request.");
         }
 
+        // The customer must still have personal details. This read comes after the chair was read.
+        // A deletion that commits in between also changes the chair, so the save below fails.
+        var customerIsActive = await _db.Customers.AsNoTracking()
+            .AnyAsync(c => c.Id == booking.CustomerId && c.DeletedAt == null);
+        if (!customerIsActive)
+        {
+            throw new CustomerNotFoundException(booking.CustomerId);
+        }
+
         _db.Bookings.Add(booking);
         _chair.BookingCount++;
 
@@ -35,7 +44,7 @@ public class EfBookingRepository : IBookingRepository
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Another booking changed the chair after this request read it, so this booking is refused.
+            // Another change to the chair was saved after this request read it, so this booking is refused.
             throw new SlotTakenException("Another booking took this time.");
         }
         catch (DbUpdateException ex) when (IsDuplicateKey(ex))
@@ -62,6 +71,23 @@ public class EfBookingRepository : IBookingRepository
     public async Task<Booking?> FindByIdempotencyKeyAsync(string key)
     {
         return await _db.Bookings.FirstOrDefaultAsync(b => b.IdempotencyKey == key);
+    }
+
+    public async Task<List<Booking>> FindBookingsOnDayAsync(DateTime dayStart, DateTime dayEnd)
+    {
+        return await _db.Bookings
+            .Where(b => !b.IsCancelled && b.Start >= dayStart && b.Start < dayEnd)
+            .ToListAsync();
+    }
+
+    public async Task<Booking?> GetBookingAsync(Guid id)
+    {
+        return await _db.Bookings.FindAsync(id);
+    }
+
+    public async Task SaveChangesAsync()
+    {
+        await _db.SaveChangesAsync();
     }
 
     // SQL Server error 2601 or 2627 means a unique index was broken.

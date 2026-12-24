@@ -16,6 +16,8 @@ public class SalonDbContext : DbContext
 
     public DbSet<Chair> Chairs => Set<Chair>();
 
+    public DbSet<Customer> Customers => Set<Customer>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // A booking must point to a service that exists.
@@ -23,6 +25,22 @@ public class SalonDbContext : DbContext
             .HasOne<SalonService>()
             .WithMany()
             .HasForeignKey(b => b.ServiceId);
+
+        // A booking belongs to a customer. Customers are never removed, only their personal data
+        // is cleared, so the booking history always has someone to point to.
+        modelBuilder.Entity<Booking>()
+            .HasOne<Customer>()
+            .WithMany()
+            .HasForeignKey(b => b.CustomerId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Customer>()
+            .Property(c => c.Name)
+            .HasMaxLength(100);
+
+        modelBuilder.Entity<Customer>()
+            .Property(c => c.Phone)
+            .HasMaxLength(20);
 
         // A client's idempotency key belongs to at most one booking. Bookings without a key store NULL,
         // and the filter lets those share it.

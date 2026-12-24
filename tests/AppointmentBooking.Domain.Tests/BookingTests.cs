@@ -3,6 +3,7 @@ namespace AppointmentBooking.Domain.Tests;
 public class BookingTests
 {
     private static readonly DateTime NowForTests = new DateTime(2026, 12, 17, 9, 0, 0);
+    private static readonly Guid CustomerId = Guid.NewGuid();
 
     [Fact]
     public void Booking_before_opening_hours_is_refused()
@@ -11,7 +12,7 @@ public class BookingTests
         var service = OneHourService();
         var start = new DateTime(2026, 12, 21, 8, 0, 0);
 
-        Assert.Throws<ArgumentException>(() => { new Booking(start, service, schedule, NowForTests); });
+        Assert.Throws<ArgumentException>(() => { new Booking(start, service, schedule, NowForTests, CustomerId); });
     }
 
     [Fact]
@@ -21,7 +22,7 @@ public class BookingTests
         var service = OneHourService();
         var start = new DateTime(2026, 12, 21, 10, 0, 0);
 
-        var booking = new Booking(start, service, schedule, NowForTests);
+        var booking = new Booking(start, service, schedule, NowForTests, CustomerId);
 
         Assert.Equal(start, booking.Start);
     }
@@ -34,7 +35,7 @@ public class BookingTests
         var start = new DateTime(2026, 12, 21, 10, 0, 0);
         var expectedEnd = new DateTime(2026, 12, 21, 11, 0, 0);
 
-        var booking = new Booking(start, service, schedule, NowForTests);
+        var booking = new Booking(start, service, schedule, NowForTests, CustomerId);
 
         Assert.Equal(expectedEnd, booking.End);
     }
@@ -46,7 +47,7 @@ public class BookingTests
         var service = OneHourService();
         var start = new DateTime(2026, 12, 21, 18, 0, 0);
 
-        Assert.Throws<ArgumentException>(() => { new Booking(start, service, schedule, NowForTests); });
+        Assert.Throws<ArgumentException>(() => { new Booking(start, service, schedule, NowForTests, CustomerId); });
     }
 
     [Fact]
@@ -56,7 +57,7 @@ public class BookingTests
         var service = OneHourService();
         var start = new DateTime(2026, 12, 21, 16, 30, 0);
 
-        Assert.Throws<ArgumentException>(() => { new Booking(start, service, schedule, NowForTests); });
+        Assert.Throws<ArgumentException>(() => { new Booking(start, service, schedule, NowForTests, CustomerId); });
     }
 
     [Fact]
@@ -66,7 +67,7 @@ public class BookingTests
         var service = new SalonService("Colour", TimeSpan.FromMinutes(90));
         var start = new DateTime(2026, 12, 21, 16, 0, 0);
 
-        Assert.Throws<ArgumentException>(() => { new Booking(start, service, schedule, NowForTests); });
+        Assert.Throws<ArgumentException>(() => { new Booking(start, service, schedule, NowForTests, CustomerId); });
     }
 
     [Fact]
@@ -77,7 +78,7 @@ public class BookingTests
         var start = new DateTime(2026, 12, 21, 16, 0, 0);
         var expectedEnd = new DateTime(2026, 12, 21, 17, 0, 0);
 
-        var booking = new Booking(start, service, schedule, NowForTests);
+        var booking = new Booking(start, service, schedule, NowForTests, CustomerId);
 
         Assert.Equal(expectedEnd, booking.End);
     }
@@ -90,7 +91,7 @@ public class BookingTests
         var start = new DateTime(2026, 12, 21, 10, 0, 0);
         var now = new DateTime(2026, 12, 21, 10, 30, 0);
 
-        Assert.Throws<ArgumentException>(() => { new Booking(start, service, schedule, now); });
+        Assert.Throws<ArgumentException>(() => { new Booking(start, service, schedule, now, CustomerId); });
     }
 
     [Fact]
@@ -100,7 +101,7 @@ public class BookingTests
         var service = OneHourService();
         var start = new DateTime(2026, 12, 21, 10, 0, 0);
 
-        var booking = new Booking(start, service, schedule, NowForTests);
+        var booking = new Booking(start, service, schedule, NowForTests, CustomerId);
 
         Assert.Equal(start, booking.Start);
     }
@@ -113,7 +114,7 @@ public class BookingTests
         var start = new DateTime(2026, 12, 21, 10, 0, 0);
         var now = new DateTime(2026, 12, 21, 10, 0, 0);
 
-        Assert.Throws<ArgumentException>(() => { new Booking(start, service, schedule, now); });
+        Assert.Throws<ArgumentException>(() => { new Booking(start, service, schedule, now, CustomerId); });
     }
 
     [Fact]
@@ -123,7 +124,7 @@ public class BookingTests
         var service = OneHourService();
         var start = new DateTime(2026, 12, 19, 10, 0, 0);
 
-        Assert.Throws<ArgumentException>(() => { new Booking(start, service, schedule, NowForTests); });
+        Assert.Throws<ArgumentException>(() => { new Booking(start, service, schedule, NowForTests, CustomerId); });
     }
 
     [Fact]
@@ -229,6 +230,6 @@ public class BookingTests
     private static Booking MondayBooking()
     {
         var start = new DateTime(2026, 12, 21, 16, 0, 0);
-        return new Booking(start, OneHourService(), SalonSchedule(), NowForTests);
+        return new Booking(start, OneHourService(), SalonSchedule(), NowForTests, CustomerId);
     }
 }

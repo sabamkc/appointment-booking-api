@@ -21,9 +21,11 @@ public class IdempotencyRaceTests
         await TestDatabase.ResetAsync(options);
 
         var service = new SalonService("Haircut", TimeSpan.FromMinutes(60));
+        var customer = new Customer("Asha Test", "07700 900123");
         await using (var setup = new SalonDbContext(options))
         {
             setup.Services.Add(service);
+            setup.Customers.Add(customer);
             await setup.SaveChangesAsync();
         }
 
@@ -37,11 +39,11 @@ public class IdempotencyRaceTests
         var repoB = new EfBookingRepository(dbB);
 
         // Request A checks the time, then pauses.
-        var requestA = new BookSlot(pausingA).ExecuteAsync(service, start, schedule, NowForTests, "same-key");
+        var requestA = new BookSlot(pausingA).ExecuteAsync(service, customer.Id, start, schedule, NowForTests, "same-key");
         await pausingA.Checked;
 
         // Request B books the same time with the same key, while A is paused.
-        var resultB = await new BookSlot(repoB).ExecuteAsync(service, start, schedule, NowForTests, "same-key");
+        var resultB = await new BookSlot(repoB).ExecuteAsync(service, customer.Id, start, schedule, NowForTests, "same-key");
 
         // A carries on. Its save is refused, and it returns B's booking.
         pausingA.Release();

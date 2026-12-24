@@ -20,9 +20,11 @@ public class EfBookingRepositoryTests
         await TestDatabase.ResetAsync(options);
 
         var service = new SalonService("Haircut", TimeSpan.FromMinutes(60));
+        var customer = new Customer("Asha Test", "07700 900123");
         await using (var setup = new SalonDbContext(options))
         {
             setup.Services.Add(service);
+            setup.Customers.Add(customer);
             await setup.SaveChangesAsync();
         }
 
@@ -36,12 +38,12 @@ public class EfBookingRepositoryTests
         var repoB = new EfBookingRepository(dbB);
 
         // Request A checks first, and finds nothing.
-        var bookingA = new Booking(start, service, schedule, NowForTests);
+        var bookingA = new Booking(start, service, schedule, NowForTests, customer.Id);
         var overlapsForA = await repoA.FindOverlappingAsync(bookingA.Start, bookingA.End);
         Assert.Empty(overlapsForA);
 
         // Request B books the same time completely, before A saves.
-        await new BookSlot(repoB).ExecuteAsync(service, start, schedule, NowForTests);
+        await new BookSlot(repoB).ExecuteAsync(service, customer.Id, start, schedule, NowForTests);
 
         // Request A now tries to save. It must be refused.
         await Assert.ThrowsAsync<SlotTakenException>(() => repoA.SaveBookingAsync(bookingA));

@@ -8,7 +8,8 @@ public class Chair
 
     public string Name { get; set; } = string.Empty;
 
-    // Goes up by one for every booking saved. Its value is not used, only the change matters.
+    // Goes up by one for every change that bookings depend on: a saved booking, or a deletion of personal data.
+    // Its value is not used, only the change matters.
     public int BookingCount { get; set; }
 
     // SQL Server sets this on every change. EF checks it when saving.

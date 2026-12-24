@@ -1,6 +1,6 @@
 # 0002: Delete a customer's name and phone by clearing them, and keep the booking history
 
-- **Status:** Accepted (design only; the code is not written yet)
+- **Status:** Accepted (implemented 2026-12-24)
 - **Date:** 2026-12-24
 
 ## Context
@@ -39,7 +39,7 @@ Staff: DELETE /customers/{id}/personal-data
 - The booking history stays for business records, without personal details.
 - Backups keep personal data until they expire. The hosting provider's backup retention must be written down before go-live.
 - The deletion register is the only place that refers to deleted customers, and it holds no personal data.
-- Staff endpoints need authentication before go-live. Stage 5 did not add it, so this endpoint is design only until then.
+- Staff endpoints are protected by one shared key, sent in the `X-Staff-Key` header. That is enough for one salon, but it is not user accounts. Review it before go-live.
 - Financial records, such as invoices, may have to be kept for a set number of years. That can conflict with erasure, so the salon must confirm the rule with its adviser. This is a design decision, not legal advice.
 
 ## Not decided

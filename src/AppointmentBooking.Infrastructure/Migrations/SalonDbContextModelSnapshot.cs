@@ -28,6 +28,9 @@ namespace AppointmentBooking.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime>("End")
                         .HasColumnType("datetime2");
 
@@ -46,6 +49,8 @@ namespace AppointmentBooking.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CustomerId");
+
                     b.HasIndex("End");
 
                     SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("End"), new[] { "Start", "IsCancelled", "ServiceId" });
@@ -61,6 +66,28 @@ namespace AppointmentBooking.Infrastructure.Migrations
                     SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("Start"), new[] { "End", "IsCancelled", "ServiceId" });
 
                     b.ToTable("Bookings");
+                });
+
+            modelBuilder.Entity("AppointmentBooking.Domain.Customer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Customers");
                 });
 
             modelBuilder.Entity("AppointmentBooking.Domain.SalonService", b =>
@@ -114,6 +141,12 @@ namespace AppointmentBooking.Infrastructure.Migrations
 
             modelBuilder.Entity("AppointmentBooking.Domain.Booking", b =>
                 {
+                    b.HasOne("AppointmentBooking.Domain.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("AppointmentBooking.Domain.SalonService", null)
                         .WithMany()
                         .HasForeignKey("ServiceId")

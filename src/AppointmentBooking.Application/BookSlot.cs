@@ -15,6 +15,7 @@ public class BookSlot
 
     public async Task<BookingResult> ExecuteAsync(
         SalonService service,
+        Guid customerId,
         DateTime start,
         WeeklySchedule schedule,
         DateTime now,
@@ -32,7 +33,7 @@ public class BookSlot
 
         // 1. Build the booking. The Booking class checks the rules and throws
         //    ArgumentException if one is broken. Nothing is saved yet.
-        var booking = new Booking(start, service, schedule, now, idempotencyKey);
+        var booking = new Booking(start, service, schedule, now, customerId, idempotencyKey);
 
         try
         {
@@ -44,8 +45,8 @@ public class BookSlot
                 throw new SlotTakenException("Another booking overlaps this time.");
             }
 
-            // 3. Save. The repository refuses the save if another booking changed the chair
-            //    after step 2 read it. That is the fix from Stage 4.
+            // 3. Save. The repository refuses the save if the customer has no personal details,
+            //    or if another change to the salon was saved after step 2 read it (Stage 4).
             await _repository.SaveBookingAsync(booking);
             return new BookingResult(booking, IsReplay: false);
         }
