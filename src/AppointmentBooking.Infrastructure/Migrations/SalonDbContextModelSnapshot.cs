@@ -65,6 +65,37 @@ namespace AppointmentBooking.Infrastructure.Migrations
                     b.ToTable("Services");
                 });
 
+            modelBuilder.Entity("AppointmentBooking.Infrastructure.Chair", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("BookingCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Chairs");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("5b0c7e1a-3f2d-4c3e-9a10-000000000001"),
+                            BookingCount = 0,
+                            Name = "Chair 1"
+                        });
+                });
+
             modelBuilder.Entity("AppointmentBooking.Domain.Booking", b =>
                 {
                     b.HasOne("AppointmentBooking.Domain.SalonService", null)

@@ -8,5 +8,6 @@
   <Folder Name="/tests/">
     <Project Path="tests/AppointmentBooking.Application.Tests/AppointmentBooking.Application.Tests.csproj" />
     <Project Path="tests/AppointmentBooking.Domain.Tests/AppointmentBooking.Domain.Tests.csproj" />
+    <Project Path="tests/AppointmentBooking.Infrastructure.Tests/AppointmentBooking.Infrastructure.Tests.csproj" />
   </Folder>
 </Solution>
